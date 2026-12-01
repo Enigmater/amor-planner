@@ -1,0 +1,16 @@
+.inline-title{display:flex;align-items:center;gap:6px;flex:1;min-width:0}
+.inline-title h1,.inline-title h2{min-width:0;overflow-wrap:anywhere}
+.checklist-block-head .inline-title h2{flex:0 1 auto}
+.rename-title{display:grid;place-items:center;flex:0 0 28px;width:28px;height:28px;padding:0;border-radius:6px;color:var(--muted);cursor:pointer;touch-action:manipulation}
+.rename-title:hover,.rename-title:focus-visible{background:var(--hover);color:var(--ink)}
+.inline-title-form{display:flex;align-items:center;flex-wrap:wrap;gap:4px;width:100%;min-width:0;cursor:default;touch-action:manipulation}
+.inline-title-form .inline-title-input{flex:1;min-width:50px;width:0;padding:5px 7px;font:600 17px/1.4 'Segoe UI',sans-serif;border:1px solid var(--border);border-radius:6px;background:var(--field);color:var(--ink);user-select:text}
+.page-heading .inline-title-form .inline-title-input{font:500 30px/1.25 Georgia,serif}
+.inline-title-form button{display:grid;place-items:center;flex:0 0 28px;width:28px;height:30px;padding:0;border-radius:5px;font-size:19px;color:var(--muted)}
+.inline-title-form button:hover{background:var(--hover);color:var(--ink)}
+.inline-title-form .inline-title-save{color:var(--accent-text)}
+.inline-title-message{flex-basis:100%;font:11px/1.5 'Segoe UI',sans-serif;color:var(--muted);overflow-wrap:anywhere}
+.inline-title-message[role=alert]{color:var(--danger)}
+.inline-title-input[aria-invalid=true]{border-color:var(--danger)}
+.title-save-lock{position:fixed;inset:0;z-index:1000;cursor:wait}
+@media(max-width:650px){.rename-title{flex-basis:32px;width:32px;height:32px}.page-heading .inline-title-form .inline-title-input{font-size:24px}.page-heading:has(.inline-title-form){flex-wrap:wrap}.page-heading:has(.inline-title-form) .inline-title{flex-basis:100%}}

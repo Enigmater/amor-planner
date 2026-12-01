@@ -1,0 +1,13 @@
+<style>
+*{box-sizing:border-box}body{margin:0;padding:14px 12px 22px;font:1em/1.4 system-ui;color:var(--tg-theme-text-color);background:var(--tg-theme-bg-color)}h3{margin:0 0 12px;font-size:1.08em}.row{border-top:1px solid var(--tg-theme-section-separator-color);padding:12px 0}.name{font-weight:600;overflow-wrap:break-word}.done{text-decoration:line-through;color:var(--tg-theme-hint-color)}.meta,#status{font-size:.85em;color:var(--tg-theme-hint-color);margin:5px 0}.actions{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}button{font:inherit;font-size:.85em;border:0;border-radius:8px;padding:9px 11px;min-height:36px;background:var(--tg-theme-secondary-bg-color);color:var(--tg-theme-link-color)}button.primary{background:var(--tg-theme-button-color);color:var(--tg-theme-button-text-color)}nav{display:flex;gap:6px;margin-top:10px}#status{min-height:1.4em}
+</style>
+<h3 id="heading">Amor</h3><div id="rows"></div><nav id="nav"></nav><div id="status" aria-live="polite"></div>
+<script>
+const W=window.TelegramWidget,$=id=>document.getElementById(id);let busy=false,lastRefresh=0;
+function node(tag,text,parent,cls){const e=document.createElement(tag);e.textContent=text||'';if(cls)e.className=cls;parent.appendChild(e);return e;}
+function button(parent,label,data,primary){const b=node('button',label,parent,primary?'primary':'');b.disabled=busy||!W;b.onclick=()=>request(data);}
+function request(data){if(!W||busy)return;busy=true;$('status').textContent='Сохраняем…';draw();W.request(data).then(answer=>{busy=false;let result={};try{result=JSON.parse(answer.result||'{}')}catch{}$('status').textContent=result.message||'Готово';draw();},error=>{busy=false;$('status').textContent=({RATE_LIMITED:'Слишком часто. Повторите через несколько секунд.',TIMEOUT:'Ответ задерживается. Нажмите «Обновить».',NOT_ALLOWED:'Откройте личный чат с ботом.',BUSY:'Дождитесь ответа.'})[error.code]||'Не удалось выполнить. Нажмите «Обновить».';draw();});}
+function draw(){let s={};try{s=JSON.parse(W&&W.chatData||'{}')}catch{}$('heading').textContent=s.h||'Amor';$('rows').textContent='';for(const r of s.r||[]){const box=node('div','',$('rows'),'row');node('div',(r.c?'✓ ':'')+r.t,box,'name'+(r.c?' done':''));if(r.m)node('div',r.m,box,'meta');const actions=node('div','',box,'actions');for(const a of r.b||[])button(actions,a[0],a[1],a[2]);}if(s.note)node('p',s.note,$('rows'),'meta');$('nav').textContent='';if(s.prev)button($('nav'),'Назад','prev');if(s.next)button($('nav'),'Дальше','next');button($('nav'),'Обновить','refresh');}
+function refresh(){if(W&&W.isActive&&!busy&&Date.now()-lastRefresh>5000){lastRefresh=Date.now();request('refresh');}}
+if(W){W.onEvent('chatDataChanged',draw);W.onEvent('activated',refresh);}draw();if(W){W.ready();refresh();}
+</script>

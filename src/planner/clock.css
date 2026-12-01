@@ -1,0 +1,21 @@
+.time-field{display:flex;align-items:stretch;min-width:0;position:relative}
+.time-field input{width:100%;min-width:0;padding-right:42px}
+.time-open{position:absolute;right:1px;top:1px;bottom:1px;width:40px;display:grid;place-items:center;color:var(--muted);padding:0;border-radius:6px}
+.time-open:hover{color:var(--ink);background:var(--hover)}
+.clock-picker{position:fixed;z-index:90;width:280px;max-height:calc(100dvh - 16px);overflow:auto;padding:16px;background:var(--surface);color:var(--ink);border:1px solid var(--border);border-radius:12px;box-shadow:0 12px 48px var(--shadow)}
+.clock-heading{display:flex;align-items:center;justify-content:space-between;font-size:12px;color:var(--muted)}
+.clock-heading .icon{line-height:1;padding:0 4px}
+.clock-digital{display:flex;align-items:center;justify-content:center;gap:6px;margin:10px 0}
+.clock-digital button{font-size:30px;line-height:40px;border-radius:7px;padding:2px 12px;background:var(--surface-alt);color:var(--muted)}
+.clock-digital button[aria-pressed=true]{background:var(--selected);color:var(--accent-text)}
+.clock-help{font-size:11px;text-align:center;min-height:17px;margin:8px 0;color:var(--muted)}
+.clock-face{position:relative;width:240px;height:240px;margin:10px auto 16px;border-radius:50%;background:var(--field);touch-action:none;user-select:none}
+.clock-face:focus-visible{outline:2px solid var(--green);outline-offset:2px}
+.clock-number{position:absolute;display:grid;place-items:center;width:32px;height:32px;transform:translate(-50%,-50%);border-radius:50%;font-size:13px;padding:0;color:var(--ink);z-index:2}
+.clock-number:hover{background:var(--hover)}
+.clock-number[aria-pressed=true]{background:var(--green);color:var(--on-accent)}
+.clock-hand{position:absolute;left:50%;top:50%;width:2px;background:var(--green);transform-origin:50% 100%;pointer-events:none}
+.clock-center{position:absolute;left:50%;top:50%;width:7px;height:7px;transform:translate(-50%,-50%);border-radius:50%;background:var(--green);pointer-events:none}
+.clock-actions{display:flex;justify-content:space-between;align-items:center;gap:12px}
+.clock-actions .text-link{margin:0}
+.clock-actions .primary{margin-left:auto;min-height:36px;padding:8px 14px}

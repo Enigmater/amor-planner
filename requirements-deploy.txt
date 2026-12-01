@@ -1,0 +1,2 @@
+# Optional SSH deployment helper; separate from the Node.js app.
+paramiko>=3.5,<6

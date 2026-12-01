@@ -1,0 +1,25 @@
+#modal{padding:24px;max-height:calc(100dvh - 32px);overflow-y:auto}
+#modal .modal-header{display:flex;align-items:flex-start;justify-content:space-between;gap:16px;margin:0 0 20px}
+#modal .modal-header h2{flex:1;min-width:0;margin:0;font-size:26px;line-height:1.25;overflow-wrap:anywhere}
+#modal #modal-close{flex:0 0 32px;display:grid;place-items:center;width:32px;height:32px;padding:0;margin:0;border-radius:7px;line-height:1}
+#modal #modal-close:hover{background:#ffffff0d}
+#modal .modal-body{display:flow-root;min-width:0}
+#modal .modal-body>:first-child{margin-top:0}
+#modal .modal-body>:last-child{margin-bottom:0}
+#modal .modal-body>.settings-row:first-child{padding-top:0}
+#modal .modal-actions{display:flex;align-items:center;flex-wrap:wrap;gap:8px;margin-top:20px}
+#modal .modal-body>.settings-row:last-of-type{border-bottom:0}
+#modal .drawer-actions{flex-wrap:wrap;margin-top:20px}
+#modal .modal-body>form>.form-field:first-child{margin-top:0}
+#modal .modal-body :is(button.primary,button.outline,button.danger,a.primary,a.outline){display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:36px;padding:8px 14px;font-size:13px;line-height:18px;border-width:1px;border-style:solid;border-radius:8px;box-sizing:border-box}
+#modal .modal-body :is(button.primary,a.primary){border-color:transparent}
+#modal .modal-actions>.danger,#modal .drawer-actions>.danger{margin-left:0}
+#modal .account-signout{margin-top:20px;padding-top:20px;border-top:1px solid var(--line)}
+#modal #logout-account{color:#f08a8a;border-color:#74424a;background:#35232c}
+#modal #logout-account:hover{background:#492b35}
+.telegram-icon{display:inline-block;width:20px;height:20px;flex:0 0 20px;vertical-align:middle}
+.telegram-button{display:inline-flex;align-items:center;gap:8px}
+.telegram-heading .telegram-icon{width:24px;height:24px;flex-basis:24px}
+.digest-message .digest-schedule{font-size:12px;margin:8px 0;color:var(--muted)}
+.digest-message .digest-divider{border:0;border-top:1px solid var(--line);margin:12px 0}
+@media(max-width:650px){#modal{padding:20px;width:calc(100vw - 32px)}#modal .modal-header{gap:12px;margin-bottom:18px}#modal .modal-header h2{font-size:24px}}

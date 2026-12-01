@@ -1,0 +1,25 @@
+.checklists-toolbar{display:flex;justify-content:space-between;align-items:center;gap:16px;margin:0 0 18px}.checklists-board{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,280px),1fr));align-items:start;gap:16px;padding-bottom:24px}.checklist-block{padding:16px;min-width:0}.checklist-block.is-selected{border-color:#55719d}.checklist-block-head{display:flex;align-items:center;gap:10px;margin-bottom:8px}.checklist-block-head h2{flex:1;min-width:0;font:600 17px/1.4 'Segoe UI',sans-serif;margin:0;overflow-wrap:anywhere}.checklist-count{white-space:nowrap;font-size:11px;color:var(--muted)}.checklist-options{font-size:23px;line-height:1;padding:2px 4px}.checklist-reminder{font-size:11px;margin:0 0 8px}.checklist-line{display:flex;align-items:center;gap:10px;min-height:38px;border-bottom:1px solid var(--line)}.checklist-line:last-child{border-bottom:0}.checklist-line input.check{margin:0;width:17px;height:17px}.checklist-line input.checklist-inline{flex:1;min-width:0;width:auto;padding:9px 0;border:0;border-radius:0;background:transparent;color:var(--ink);font-size:14px;line-height:20px;box-shadow:none}.checklist-line input.checklist-inline::placeholder{color:var(--muted)}.checklist-line input.checklist-inline:focus{outline:none}.checklist-line:focus-within{border-bottom-color:#568bfa}.checklist-line.completed .checklist-inline{text-decoration:line-through;color:var(--muted)}.checklist-add-mark{flex:0 0 17px;width:17px;color:var(--muted);text-align:center}.checklist-remove{flex:0 0 22px;font-size:20px;color:var(--muted);padding:0}.checklist-remove:hover{color:#f08a8a}.checklist-save{display:flex;align-items:center;gap:8px;min-height:0;font-size:11px;color:var(--muted)}.checklist-save:has(.checklist-save-status:not(:empty)){margin-top:8px}.checklist-retry{color:#80a8ff;font-size:12px;padding:2px}.nav-label .checklists-section-link{font:inherit;letter-spacing:inherit;text-align:left;color:inherit;padding:0}.nav-label .checklists-section-link:hover{color:var(--ink)}@media(max-width:650px){.checklists-board{grid-template-columns:1fr;gap:12px}.checklist-block{padding:14px}.checklists-toolbar{gap:8px}.checklist-remove{min-height:36px}}
+.checklist-block-head{cursor:grab;touch-action:none;user-select:none}
+.checklist-block-head .checklist-options{cursor:pointer;touch-action:manipulation}
+.checklist-block-head:focus-visible{outline:2px solid #568bfa;outline-offset:4px;border-radius:4px}
+.checklist-dragging,.checklist-dragging *{cursor:grabbing!important;user-select:none!important}
+.checklist-block.is-drag-placeholder{opacity:.25;border-style:dashed}
+.checklist-drag-preview{box-shadow:0 16px 48px #0008;border-color:#568bfa;opacity:.96}
+.checklist-block.is-keyboard-drag{outline:2px solid #568bfa;outline-offset:3px}
+.checklist-block.is-keyboard-drag .checklist-block-head{cursor:grabbing}
+.checklists-toolbar{flex-wrap:wrap}
+.checklists-toolbar>#new-list-tile{margin-left:auto}
+#checklist-order-status{flex-basis:100%;order:2}
+#checklist-order-retry{order:3;margin-top:0}
+.checklist-menu{position:fixed;z-index:80;min-width:210px;max-width:calc(100vw - 24px);max-height:calc(100dvh - 24px);overflow-y:auto;padding:6px;background:#1c222d;border:1px solid #3b4557;border-radius:10px;box-shadow:0 12px 36px #0006}
+.checklist-menu button{display:block;width:100%;min-height:36px;padding:9px 12px;text-align:left;border-radius:6px;font-size:13px;line-height:18px;color:var(--ink);cursor:pointer}
+.checklist-menu button:hover,.checklist-menu button:focus-visible{background:#2b364b;filter:none;outline:0}
+.checklist-menu .checklist-menu-delete{color:#f08a8a}
+.checklist-menu .checklist-menu-delete:hover,.checklist-menu .checklist-menu-delete:focus-visible{background:#492b35}
+.checklist-menu-divider{height:1px;background:var(--line);margin:5px 6px}
+.item-drag-handle{flex:0 0 16px;width:16px;align-self:stretch;padding:0;font-size:18px;line-height:1;color:var(--muted);cursor:grab;touch-action:none;user-select:none}
+.item-drag-handle:hover{color:var(--ink)}
+.checklist-line.draft{padding-left:26px}
+.is-item-placeholder{opacity:.25;border:1px dashed #568bfa}
+.item-drag-preview{background:#222a38;border:1px solid #568bfa;border-radius:6px;padding:0 8px;box-shadow:0 8px 24px #0006}
+.is-item-keyboard{outline:2px solid #568bfa;outline-offset:1px}
