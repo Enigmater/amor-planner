@@ -9,6 +9,7 @@ function renderCalendarDetails(focus=false){
  const panel=document.createElement('section');panel.className='card task-overview';panel.tabIndex=-1;panel.setAttribute('aria-label','Сводка по записи');
  panel.innerHTML='<div class="overview-head"><span class="section-kicker">'+(task.type==='reminder'?'НАПОМИНАНИЕ':'ЗАДАЧА')+'</span><button type="button" class="icon" id="close-overview" aria-label="Закрыть сводку">×</button></div><h2>'+esc(task.title)+'</h2><dl><dt>Когда</dt><dd>'+esc(task.date?new Date(task.date+'T12:00:00').toLocaleDateString('ru',{day:'numeric',month:'long',year:'numeric'}):'Без даты')+(task.time?' · '+esc(task.time):'')+'</dd><dt>Проект</dt><dd>'+esc(task.project||'Без проекта')+'</dd><dt>Статус</dt><dd>'+esc(task.done?'Выполнено':task.date&&task.date<iso(today)?'Просрочено':'Запланировано')+'</dd><dt>Повторение</dt><dd>'+esc(repeat[task.repeat]||repeat.none)+'</dd><dt>Уведомления</dt><dd>'+esc(reminders.join(', ')||'Не настроены')+'</dd></dl>'+(task.notes?'<p class="overview-notes">'+esc(task.notes)+'</p>':'')+'<button type="button" class="primary" id="edit-calendar-task">Редактировать</button>';
  aside.prepend(panel);
+ setupOverviewExtras(task,panel);
  const complete=document.createElement('button');complete.type='button';complete.id='complete-calendar-task';complete.className='primary overview-complete';
  complete.textContent=saving?'Сохранение…':task.done?'Вернуть в работу':task.type==='reminder'?'Подтвердить выполнение':'Отметить выполненной';complete.disabled=saving;
  complete.onclick=()=>void toggleCalendarTask(task.id);

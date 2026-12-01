@@ -2,7 +2,7 @@ import {readFile, writeFile, mkdir} from 'node:fs/promises';
 import {createHash} from 'node:crypto';
 await mkdir('public/planner', {recursive:true});
 await mkdir('src/generated', {recursive:true});
-const adapter=await readFile('src/planner/server-adapter.js','utf8');
+const adapter=(await readFile('src/planner/server-adapter.js','utf8'))+'\n'+(await readFile('src/planner/task-extras.js','utf8'));
 let app=await readFile('prototype/app.js','utf8');
 function replace(from,to){if(!app.includes(from))throw new Error('Prototype changed: '+from.slice(0,60));app=app.replace(from,to);}
 const start=app.indexOf('const initial='), end=app.indexOf("let view='calendar'");
@@ -25,7 +25,8 @@ replace('<div class="calendar-legend"><span><i class="legend-dot"></i>Лично
 replace('<button class="event ${t.color||\'\'} ${t.done?\'done\':\'\'}" data-task=', '<button style="background:color-mix(in srgb,${taskColor(t)} 14%,transparent);border-color:${taskColor(t)};color:${taskColor(t)}" class="event ${t.done?\'done\':\'\'}" data-task=');
 replace('Это действие удалит запись из демо-данных.', 'Запись будет удалена из вашего аккаунта.');
 replace('<div class="drawer-actions"><button class="primary" type="submit">Сохранить</button>', '<label class="switch-line"><span>Выполнено / подтверждено</span><input type="checkbox" id="task-complete" ${t.done?\'checked\':\'\'}></label><div class="drawer-actions"><button class="primary" type="submit">Сохранить</button>');
-replace('const next={...t,id:', "const next={...t,done:$('#task-complete').checked,id:");
+replace('const next={...t,id:', "const next={...t,subtasks:readTaskSubtasks(),done:$('#task-complete').checked,id:");
+replace("$('#task-form').onsubmit=e=>", "setupTaskExtras(t);$('#task-form').onsubmit=e=>");
 replace("render();$('#pick-month').focus()", "render();void refreshCalendarRange();$('#pick-month').focus()");
 replace('<h3>↻ Повторение</h3>', '<h3>↻ Повторение</h3><p class="hint">Повторения создаются на сервере. Редактирование относится к текущему экземпляру. Удаление останавливает создание следующих экземпляров; уже созданные сохраняются.</p>');
 const settingsStart=app.indexOf("$('#settings').onclick="),settingsEnd=app.indexOf("$('#search-open').onclick=",settingsStart);
@@ -41,7 +42,7 @@ summaries=summaries.replace('В рабочей версии данные буд�
 summaries=summaries.replace('Реальная отправка пока не подключена.', 'Доставка выполняется при подключённом Telegram.');
 summaries=summaries.replace("<strong>${esc(s.title||'Новая сводка')}</strong>","<strong>📋 Сводка «${esc(s.title||'Новая сводка')}»</strong><p class=\"digest-schedule\">${esc(summarySchedule(s))}</p>");
 const script=`(async()=>{\n${await readFile('src/planner/themes.js','utf8')}\n${await readFile('src/planner/calendar.js','utf8')}\n${await readFile('src/planner/clock.js','utf8')}\n${await readFile('src/planner/floating-create.js','utf8')}\n${await readFile('src/planner/inline-rename.js','utf8')}\n${adapter}\n${summaries}\n${app}\nsetupAccount();setupFloatingCreate();openRequestedTask();\n})().catch(error=>{document.getElementById('content').textContent='Не удалось загрузить данные: '+error.message;});`;
-const style=await Promise.all(['prototype/style.css','src/planner/modals.css','src/planner/checklists.css','src/planner/search.css','src/planner/themes.css','src/planner/calendar.css','src/planner/clock.css','src/planner/floating-create.css','src/planner/inline-rename.css'].map(path=>readFile(path,'utf8'))).then(parts=>parts.join('\n'));
+const style=await Promise.all(['prototype/style.css','src/planner/modals.css','src/planner/checklists.css','src/planner/search.css','src/planner/themes.css','src/planner/calendar.css','src/planner/clock.css','src/planner/floating-create.css','src/planner/inline-rename.css','src/planner/task-extras.css'].map(path=>readFile(path,'utf8'))).then(parts=>parts.join('\n'));
 const hash=createHash('sha256').update(script).update(style).digest('hex').slice(0,12);
 const brand=(await readFile('public/brand/amor-logo-light.svg','utf8')).replaceAll('#33354f','currentColor').replace('role="img" aria-label="Amor"','aria-hidden="true" focusable="false"');
 let html=await readFile('prototype/index.html','utf8');

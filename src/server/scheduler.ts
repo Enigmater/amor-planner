@@ -14,7 +14,7 @@ export async function createSeries(tx:Queryable,owner:string,task:string,doc:Doc
  await tx.query('INSERT INTO task_occurrences(task_id,series_id,occurrence) VALUES($1,$2,0)',[task,id]);
 }
 async function instance(tx:Queryable,owner:string,s:Series,index:number,date:string){
- const id=randomUUID(),doc={...s.template,date,done:false};
+ const id=randomUUID(),doc={...s.template,date,done:false,...(s.template.subtasks?{subtasks:s.template.subtasks.map(item=>({...item,done:false}))}:{})};
  await tx.query('INSERT INTO tasks(id,owner_id,doc,project_id) VALUES($1,$2,$3,$4)',[id,owner,JSON.stringify(doc),doc.projectId]);
  await tx.query('INSERT INTO task_occurrences(task_id,series_id,occurrence) VALUES($1,$2,$3)',[id,s.id,index]);
 }

@@ -45,7 +45,7 @@ function backendId(kind,key){return records[kind].get(key)?.id||null;}
 function desired(kind){
  if(kind==='projects')return data.projects.map(title=>[title,{title}]);
  if(kind==='checklists')return data.lists.map(l=>[l.id,{title:l.title,reminder:l.reminder||''}]);
- if(kind==='tasks')return data.tasks.map(t=>[t.id,{title:t.title,type:t.type,date:t.date||'',time:t.time||'',notes:t.notes||'',done:!!t.done,projectId:backendId('projects',t.project),settings:{repeat:t.repeat||'none',mode:t.mode||'calendar',interval:t.interval||1,unit:t.unit||'day',offsets:t.offsets||[],customOffset:t.customOffset||null,after:!!t.after,afterEvery:t.afterEvery||'day'}}]);
+ if(kind==='tasks')return data.tasks.map(t=>[t.id,{title:t.title,type:t.type,date:t.date||'',time:t.time||'',notes:t.notes||'',done:!!t.done,...(t.subtasks?{subtasks:t.subtasks}:{}),projectId:backendId('projects',t.project),settings:{repeat:t.repeat||'none',mode:t.mode||'calendar',interval:t.interval||1,unit:t.unit||'day',offsets:t.offsets||[],customOffset:t.customOffset||null,after:!!t.after,afterEvery:t.afterEvery||'day'}}]);
  if(kind==='items')return data.lists.flatMap(l=>l.items.map(i=>{i._key??=nextKey++;return [i._key,{title:i.text,done:!!i.done,checklistId:backendId('checklists',l.id)}];}));
  return data.summaries.map(s=>[s.id,{title:s.title,intro:s.intro||'',source:s.source,projectId:s.project?(backendId('projects',s.project)||s.projectId||null):null,checklistId:s.listId==='all'?null:(backendId('checklists',Number(s.listId))||s.checklistId||null),period:s.period,status:s.status,schedule:s.schedule,days:s.days,time:s.time,interval:s.interval,start:s.start||'',skipEmpty:s.skipEmpty,enabled:s.enabled}]);
 }
@@ -74,7 +74,7 @@ async function persistToServer(){
   if(error.checklistDraft){showModal('<h2>Пункт ещё не сохранён</h2><p>'+esc(error.message)+'</p><p>Введённый текст оставлен в чек-листе. Повторите сохранение после восстановления связи.</p>');return;}
   try{data=await loadWorkspace();view='calendar';viewId=null;closeDrawer();render();}catch{}
   showModal('<h2>Не удалось сохранить изменения</h2><p>'+esc(error.message)+'</p><p>Показаны последние данные сервера. Проверьте запись перед повтором.</p>');
- }finally{saving=false;blocker.remove();}
+ }finally{saving=false;blocker.remove();renderCalendarDetails();}
 }
 async function refreshCalendarRange(){try{const end=new Date(month.getFullYear(),month.getMonth()+1,0);data=await loadWorkspace(iso(end));render();}catch(error){toast(error.message);}}
 function addProjectControls(){

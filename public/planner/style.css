@@ -339,3 +339,13 @@ body:has(#drawer:not([hidden])) #floating-create,body:has(dialog[open]) #floatin
 .inline-title-input[aria-invalid=true]{border-color:var(--danger)}
 .title-save-lock{position:fixed;inset:0;z-index:1000;cursor:wait}
 @media(max-width:650px){.rename-title{flex-basis:32px;width:32px;height:32px}.page-heading .inline-title-form .inline-title-input{font-size:24px}.page-heading:has(.inline-title-form){flex-wrap:wrap}.page-heading:has(.inline-title-form) .inline-title{flex-basis:100%}}
+
+.task-quick-dates{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.task-quick-dates button{flex:1;white-space:nowrap;min-height:36px;padding:7px 8px;font-size:12px;background:var(--field);border:1px solid var(--border);border-radius:8px;color:var(--ink)}
+.overview-dates{margin:0 0 18px}.editor-quick-dates{margin:-6px 0 18px}
+.task-subtasks h3{display:flex;align-items:center;justify-content:space-between;font-size:14px;margin:0 0 10px}.task-subtasks h3 span{font-size:12px;font-weight:400;color:var(--muted)}
+.overview-subtasks{margin-bottom:18px;border-top:1px solid var(--line);padding-top:16px}
+.overview-subtask{display:flex;align-items:flex-start;gap:9px;padding:7px 0;margin:0;font-size:13px;cursor:pointer;overflow-wrap:anywhere}
+.overview-subtask .check{flex:none;margin-top:2px}.overview-subtask span{min-width:0}.overview-subtask.is-done span{color:var(--muted);text-decoration:line-through}
+.subtask-editor-row{display:flex;align-items:center;gap:8px;margin-bottom:8px}.subtask-editor-row .check{flex:none}.subtask-editor-row .subtask-title{min-width:0;flex:1;width:0}.subtask-editor-row .icon{flex:none}
+#task-subtasks-editor[hidden]{display:none}

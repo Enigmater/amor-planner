@@ -29,6 +29,7 @@ function renderCalendarDetails(focus=false){
  const panel=document.createElement('section');panel.className='card task-overview';panel.tabIndex=-1;panel.setAttribute('aria-label','Сводка по записи');
  panel.innerHTML='<div class="overview-head"><span class="section-kicker">'+(task.type==='reminder'?'НАПОМИНАНИЕ':'ЗАДАЧА')+'</span><button type="button" class="icon" id="close-overview" aria-label="Закрыть сводку">×</button></div><h2>'+esc(task.title)+'</h2><dl><dt>Когда</dt><dd>'+esc(task.date?new Date(task.date+'T12:00:00').toLocaleDateString('ru',{day:'numeric',month:'long',year:'numeric'}):'Без даты')+(task.time?' · '+esc(task.time):'')+'</dd><dt>Проект</dt><dd>'+esc(task.project||'Без проекта')+'</dd><dt>Статус</dt><dd>'+esc(task.done?'Выполнено':task.date&&task.date<iso(today)?'Просрочено':'Запланировано')+'</dd><dt>Повторение</dt><dd>'+esc(repeat[task.repeat]||repeat.none)+'</dd><dt>Уведомления</dt><dd>'+esc(reminders.join(', ')||'Не настроены')+'</dd></dl>'+(task.notes?'<p class="overview-notes">'+esc(task.notes)+'</p>':'')+'<button type="button" class="primary" id="edit-calendar-task">Редактировать</button>';
  aside.prepend(panel);
+ setupOverviewExtras(task,panel);
  const complete=document.createElement('button');complete.type='button';complete.id='complete-calendar-task';complete.className='primary overview-complete';
  complete.textContent=saving?'Сохранение…':task.done?'Вернуть в работу':task.type==='reminder'?'Подтвердить выполнение':'Отметить выполненной';complete.disabled=saving;
  complete.onclick=()=>void toggleCalendarTask(task.id);
@@ -271,7 +272,7 @@ function backendId(kind,key){return records[kind].get(key)?.id||null;}
 function desired(kind){
  if(kind==='projects')return data.projects.map(title=>[title,{title}]);
  if(kind==='checklists')return data.lists.map(l=>[l.id,{title:l.title,reminder:l.reminder||''}]);
- if(kind==='tasks')return data.tasks.map(t=>[t.id,{title:t.title,type:t.type,date:t.date||'',time:t.time||'',notes:t.notes||'',done:!!t.done,projectId:backendId('projects',t.project),settings:{repeat:t.repeat||'none',mode:t.mode||'calendar',interval:t.interval||1,unit:t.unit||'day',offsets:t.offsets||[],customOffset:t.customOffset||null,after:!!t.after,afterEvery:t.afterEvery||'day'}}]);
+ if(kind==='tasks')return data.tasks.map(t=>[t.id,{title:t.title,type:t.type,date:t.date||'',time:t.time||'',notes:t.notes||'',done:!!t.done,...(t.subtasks?{subtasks:t.subtasks}:{}),projectId:backendId('projects',t.project),settings:{repeat:t.repeat||'none',mode:t.mode||'calendar',interval:t.interval||1,unit:t.unit||'day',offsets:t.offsets||[],customOffset:t.customOffset||null,after:!!t.after,afterEvery:t.afterEvery||'day'}}]);
  if(kind==='items')return data.lists.flatMap(l=>l.items.map(i=>{i._key??=nextKey++;return [i._key,{title:i.text,done:!!i.done,checklistId:backendId('checklists',l.id)}];}));
  return data.summaries.map(s=>[s.id,{title:s.title,intro:s.intro||'',source:s.source,projectId:s.project?(backendId('projects',s.project)||s.projectId||null):null,checklistId:s.listId==='all'?null:(backendId('checklists',Number(s.listId))||s.checklistId||null),period:s.period,status:s.status,schedule:s.schedule,days:s.days,time:s.time,interval:s.interval,start:s.start||'',skipEmpty:s.skipEmpty,enabled:s.enabled}]);
 }
@@ -300,7 +301,7 @@ async function persistToServer(){
   if(error.checklistDraft){showModal('<h2>Пункт ещё не сохранён</h2><p>'+esc(error.message)+'</p><p>Введённый текст оставлен в чек-листе. Повторите сохранение после восстановления связи.</p>');return;}
   try{data=await loadWorkspace();view='calendar';viewId=null;closeDrawer();render();}catch{}
   showModal('<h2>Не удалось сохранить изменения</h2><p>'+esc(error.message)+'</p><p>Показаны последние данные сервера. Проверьте запись перед повтором.</p>');
- }finally{saving=false;blocker.remove();}
+ }finally{saving=false;blocker.remove();renderCalendarDetails();}
 }
 async function refreshCalendarRange(){try{const end=new Date(month.getFullYear(),month.getMonth()+1,0);data=await loadWorkspace(iso(end));render();}catch(error){toast(error.message);}}
 function addProjectControls(){
@@ -354,6 +355,71 @@ async function showTelegramSettings(){
  }catch(error){toast(error.message);}
 }
 addEventListener('focus',()=>{if(!saving&&!titleEditing()&&!calendarDrag&&!checklistEditsPending()&&!document.activeElement?.classList.contains('checklist-inline')&&$('#drawer')?.hidden&&!$('#modal')?.open)void loadWorkspace().then(next=>{data=next;render();setupAccount();}).catch(()=>{});});
+
+function taskQuickDate(days){
+ const parts=new Intl.DateTimeFormat('en-CA',{timeZone:currentUser.timezone,year:'numeric',month:'2-digit',day:'2-digit'}).formatToParts(new Date());
+ const part=type=>parts.find(p=>p.type===type).value;
+ const date=new Date(part('year')+'-'+part('month')+'-'+part('day')+'T12:00:00Z');date.setUTCDate(date.getUTCDate()+days);return date.toISOString().slice(0,10);
+}
+function quickDateButtons(){return '<div class="task-quick-dates" role="group" aria-label="Быстрый перенос срока">'+[[0,'Сегодня'],[1,'Завтра'],[7,'Через неделю']].map(([days,label])=>'<button type="button" class="outline" data-quick-days="'+days+'">'+label+'</button>').join('')+'</div>';}
+async function updateTaskFields(id,patch,focusSelector){
+ const record=records.tasks.get(id);if(!record||saving)return;
+ saving=true;
+ let message;
+ const blocker=document.createElement('div');blocker.className='calendar-saving';blocker.setAttribute('role','status');blocker.textContent='Сохранение…';document.body.append(blocker);
+ try{
+  const updated=await api('records/tasks',{id:record.id,version:record.version,doc:{...documentOf(record),...patch}});
+  records.tasks.set(id,updated);
+  const task=data.tasks.find(t=>t.id===id);if(task)Object.assign(task,patch,{version:updated.version});
+  if(patch.date&&view==='calendar'&&patch.date.slice(0,7)!==iso(month).slice(0,7)){month=new Date(patch.date+'T12:00:00');month.setDate(1);}
+  message=patch.date?'Срок изменён':'Подзадачи сохранены';
+ }catch(error){
+  try{data=await loadWorkspace();}catch{}
+  message='Не удалось сохранить: '+error.message;
+ }finally{
+  saving=false;blocker.remove();render();toast(message);
+  if(calendarSelection===id&&!$('#modal').open)document.querySelector(focusSelector)?.focus({preventScroll:true});
+ }
+}
+function setupOverviewExtras(task,panel){
+ const dates=document.createElement('div');dates.className='overview-dates';dates.innerHTML='<span class="section-kicker">Перенести срок</span>'+quickDateButtons();
+ panel.querySelector('dl').after(dates);
+ dates.querySelectorAll('[data-quick-days]').forEach(button=>{
+  button.disabled=saving;
+  button.onclick=()=>{const date=taskQuickDate(Number(button.dataset.quickDays));if(date!==task.date)void updateTaskFields(task.id,{date},'.task-overview [data-quick-days="'+button.dataset.quickDays+'"]');};
+ });
+ if(task.type!=='task')return;
+ const rows=task.subtasks||[];
+ const section=document.createElement('section');section.className='task-subtasks overview-subtasks';
+ section.innerHTML='<h3>Подзадачи <span>'+rows.filter(row=>row.done).length+' / '+rows.length+'</span></h3>'+(rows.length?rows.map(row=>'<label class="overview-subtask '+(row.done?'is-done':'')+'"><input type="checkbox" class="check" data-subtask-id="'+row.id+'" '+(row.done?'checked ':'')+(saving?'disabled ':'')+'><span>'+esc(row.title)+'</span></label>').join(''):'<p class="hint">Добавьте шаги выполнения в редакторе задачи.</p>');
+ dates.after(section);
+ section.querySelectorAll('[data-subtask-id]').forEach(input=>input.onchange=()=>{
+  const subtasks=rows.map(row=>row.id===input.dataset.subtaskId?{...row,done:input.checked}:row);
+  void updateTaskFields(task.id,{subtasks},'.task-overview [data-subtask-id="'+input.dataset.subtaskId+'"]');
+ });
+}
+function setupTaskExtras(task){
+ const dateInput=$('#task-date'),dates=document.createElement('div');dates.className='editor-quick-dates';dates.innerHTML=quickDateButtons();dateInput.closest('.two-col').after(dates);
+ dates.querySelectorAll('[data-quick-days]').forEach(button=>button.onclick=()=>{dateInput.value=taskQuickDate(Number(button.dataset.quickDays));dateInput.dispatchEvent(new Event('change',{bubbles:true}));});
+ const section=document.createElement('section');section.id='task-subtasks-editor';section.className='form-section task-subtasks';
+ section.innerHTML='<h3>Подзадачи</h3><div class="subtask-editor-rows"></div><button type="button" class="outline" id="add-subtask">+ Добавить подзадачу</button><p class="hint">Выполнение подзадач не закрывает задачу автоматически.</p>';
+ $('#task-notes').closest('label').after(section);
+ function addRow(item={id:crypto.randomUUID(),title:'',done:false},focus=false){
+  if(section.querySelectorAll('.subtask-editor-row').length>=100){toast('В задаче может быть до 100 подзадач');return;}
+  const row=document.createElement('div');row.className='subtask-editor-row';row.dataset.subtaskId=item.id;
+  row.innerHTML='<input type="checkbox" class="check" aria-label="Выполнить подзадачу" '+(item.done?'checked':'')+'><input type="text" class="subtask-title" maxlength="200" aria-label="Название подзадачи" placeholder="Что нужно сделать?"><button type="button" class="icon" aria-label="Удалить подзадачу">×</button>';
+  row.querySelector('.subtask-title').value=item.title;
+  row.querySelector('button').onclick=()=>{const target=row.nextElementSibling?.querySelector('.subtask-title')||row.previousElementSibling?.querySelector('.subtask-title')||$('#add-subtask');row.remove();target.focus();};
+  row.querySelector('.subtask-title').onkeydown=event=>{if(event.key==='Enter'){event.preventDefault();if(event.target.value.trim())addRow(undefined,true);}};
+  section.querySelector('.subtask-editor-rows').append(row);if(focus)row.querySelector('.subtask-title').focus();
+ }
+ (task.subtasks||[]).forEach(item=>addRow(item));
+ $('#add-subtask').onclick=()=>addRow(undefined,true);
+ const type=$('#task-type');const update=()=>section.hidden=type.value!=='task';type.addEventListener('change',update);update();
+}
+function readTaskSubtasks(){
+ return [...document.querySelectorAll('#task-subtasks-editor .subtask-editor-row')].map(row=>({id:row.dataset.subtaskId,title:row.querySelector('.subtask-title').value.trim(),done:row.querySelector('input[type="checkbox"]').checked})).filter(row=>row.title);
+}
 
 const summaryWeekdays=['Пн','Вт','Ср','Чт','Пт','Сб','Вс'];
 const summaryPeriods={today:'На сегодня',week:'На эту неделю',next7:'На ближайшие 7 дней',overdue:'Просроченные',undated:'Без даты',all:'Без ограничения по дате'};
@@ -682,7 +748,7 @@ $('#task-type').value=t.type;$('#task-project').value=t.project;$('#task-repeat'
 const update=()=>{const r=$('#task-repeat').value;$('#custom-repeat').hidden=r!=='custom';$('#mode-field').hidden=r==='none';$('#repeat-hint').textContent=r==='none'?'Разовая запись.':$('#task-mode').value==='completion'?'Следующий срок рассчитывается после выполнения текущего.':'Пропущенные повторения остаются просроченными, новые создаются отдельно.';$('#after-field').hidden=!$('#task-after').checked;const date=$('#task-date').value;const selected=$$('[data-offset].on').map(b=>b.dataset.offset);let lines=[];if(date){for(const k of selected){const d=new Date(date+'T12:00:00');if(k==='month'){const n=d.getDate();d.setDate(1);d.setMonth(d.getMonth()-1);d.setDate(Math.min(n,new Date(d.getFullYear(),d.getMonth()+1,0).getDate()))}if(k==='week')d.setDate(d.getDate()-7);if(k==='day')d.setDate(d.getDate()-1);if(k==='hour'){const [h,m]=($('#task-time').value||'09:00').split(':');d.setHours(+h,+m);d.setHours(d.getHours()-1)}lines.push(`${dateLabel(iso(d))} · ${k==='hour'?d.toLocaleTimeString('ru',{hour:'2-digit',minute:'2-digit'}):($('#task-time').value||'09:00')}`)}const n=+$('#custom-offset').value;if(n){const d=new Date(date+'T12:00:00');d.setDate(d.getDate()-n);lines.push(`${dateLabel(iso(d))} · ${$('#task-time').value||'09:00'}`)}}$('#reminder-preview').innerHTML=date?(lines.length?`<strong>Уведомления для ближайшего срока</strong><br>${lines.map(esc).join('<br>')}`:'Уведомления не выбраны.'):'Назначьте дату, чтобы увидеть расписание уведомлений.'};
 $$('[data-offset]').forEach(b=>b.onclick=()=>{b.classList.toggle('on');b.setAttribute('aria-pressed',b.classList.contains('on'));update()});['task-repeat','task-mode','task-date','task-time','task-after','custom-offset'].forEach(id=>$('#'+id).onchange=update);update();$('#drawer').hidden=false;$('#scrim').hidden=false;$('#task-title').focus();$('#close-drawer').onclick=$('#cancel-task').onclick=closeDrawer;
 if(old)$('#delete-task').onclick=()=>confirmAction('Удалить запись?',()=>{data.tasks=data.tasks.filter(x=>x.id!==old.id);closeDrawer();persist();toast('Запись удалена')});
-$('#task-form').onsubmit=e=>{e.preventDefault();const title=$('#task-title').value.trim();if(!title)return;const next={...t,done:$('#task-complete').checked,id:old?.id||Date.now(),title,type:$('#task-type').value,project:$('#task-project').value,date:$('#task-date').value,time:$('#task-time').value,notes:$('#task-notes').value,repeat:$('#task-repeat').value,mode:$('#task-mode').value,interval:+$('#repeat-number').value,unit:$('#repeat-unit').value,offsets:$$('[data-offset].on').map(b=>b.dataset.offset),customOffset:+$('#custom-offset').value||null,after:$('#task-after').checked,afterEvery:$('#after-every').value};if(!next.date&&(next.repeat!=='none'||next.type==='reminder'||next.after)){toast('Для напоминания или повторения нужна дата');$('#task-date').focus();return}next.color=next.type==='reminder'?'orange':next.project==='Работа'?'purple':next.project==='Дом и быт'?'blue':'';if(old)data.tasks[data.tasks.findIndex(x=>x.id===old.id)]=next;else data.tasks.push(next);closeDrawer();persist();toast('Запись сохранена')};
+setupTaskExtras(t);$('#task-form').onsubmit=e=>{e.preventDefault();const title=$('#task-title').value.trim();if(!title)return;const next={...t,subtasks:readTaskSubtasks(),done:$('#task-complete').checked,id:old?.id||Date.now(),title,type:$('#task-type').value,project:$('#task-project').value,date:$('#task-date').value,time:$('#task-time').value,notes:$('#task-notes').value,repeat:$('#task-repeat').value,mode:$('#task-mode').value,interval:+$('#repeat-number').value,unit:$('#repeat-unit').value,offsets:$$('[data-offset].on').map(b=>b.dataset.offset),customOffset:+$('#custom-offset').value||null,after:$('#task-after').checked,afterEvery:$('#after-every').value};if(!next.date&&(next.repeat!=='none'||next.type==='reminder'||next.after)){toast('Для напоминания или повторения нужна дата');$('#task-date').focus();return}next.color=next.type==='reminder'?'orange':next.project==='Работа'?'purple':next.project==='Дом и быт'?'blue':'';if(old)data.tasks[data.tasks.findIndex(x=>x.id===old.id)]=next;else data.tasks.push(next);closeDrawer();persist();toast('Запись сохранена')};
 }
 function showModal(html){const modal=$('#modal');modal.innerHTML=`<div class="modal-header"><button class="icon" id="modal-close" aria-label="Закрыть">×</button></div><div class="modal-body">${html}</div>`;const title=modal.querySelector('.modal-body > h2');if(title){title.id||='modal-title';modal.querySelector('.modal-header').prepend(title);modal.setAttribute('aria-labelledby',title.id)}else modal.removeAttribute('aria-labelledby');decorateTelegram(modal);$('#modal-close').onclick=()=>modal.close();if(!modal.open)modal.showModal()}
 function confirmAction(title,fn){showModal(`<h2>${esc(title)}</h2><p>Запись будет удалена из вашего аккаунта.</p><div class="drawer-actions"><button class="primary" id="confirm-yes">Удалить</button><button class="outline" id="confirm-no">Отмена</button></div>`);$('#confirm-yes').onclick=()=>{$('#modal').close();fn()};$('#confirm-no').onclick=()=>$('#modal').close()}

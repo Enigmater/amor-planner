@@ -6,6 +6,8 @@ const title = z.string().trim().min(1, 'Укажите название').max(20
 const date = z.string().refine(v => v === '' || /^\d{4}-\d{2}-\d{2}$/.test(v) && !isNaN(Date.parse(v)) && new Date(v).toISOString().slice(0,10) === v, 'Некорректная дата');
 const time = z.string().regex(/^(?:|(?:[01]\d|2[0-3]):[0-5]\d)$/);
 const reference = z.uuid().nullable();
+export const subtaskSchema = z.object({id:z.uuid(),title,done:z.boolean()});
+const subtasks = z.array(subtaskSchema).max(100).refine(rows=>new Set(rows.map(row=>row.id)).size===rows.length,'Подзадачи должны иметь разные идентификаторы');
 export const taskSettings = z.object({
   repeat: z.enum(['none','day','week','month','year','custom']).default('none'),
   mode: z.enum(['calendar','completion']).default('calendar'),
@@ -18,7 +20,7 @@ export const taskSettings = z.object({
 });
 export const schemas = {
   projects: z.object({ title }),
-  tasks: z.object({ title, type: z.enum(['task','reminder']), date, time, notes: z.string().max(10000), done: z.boolean(), projectId: reference, settings: taskSettings }).superRefine((v,ctx)=>{
+  tasks: z.object({ title, type: z.enum(['task','reminder']), date, time, notes: z.string().max(10000), done: z.boolean(), projectId: reference, settings: taskSettings, subtasks:subtasks.optional() }).superRefine((v,ctx)=>{
     if(!v.date && (v.type==='reminder'||v.settings.repeat!=='none'||v.settings.after))ctx.addIssue({code:'custom',path:['date'],message:'Для напоминания и повторения нужна дата'});
   }),
   checklists: z.object({ title, reminder: z.string().max(50).refine(v=>v===''||/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/.test(v)&&!isNaN(Date.parse(v)), 'Некорректное время напоминания') }),
